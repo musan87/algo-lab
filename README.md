@@ -135,7 +135,7 @@ static void solve(int[] a) {
 
 ## 路线图
 
-**版本计划**（完整规划见 [docs/ROADMAP.md](docs/ROADMAP.md)）：
+**版本计划**：
 
 | 版本 | 主题 | 状态 |
 | --- | --- | --- |
@@ -160,7 +160,7 @@ static void solve(int[] a) {
 - **PR 门禁**：拉取请求触发 [ci.yml](.github/workflows/ci.yml)，只跑测试，不部署。
 - **产物形态**：构建结果是单个 `index.html`，JS/CSS 全部内联，页面不发起任何第三方请求。
 - **平台限制**：GitHub Pages 不支持自定义响应头，因此没有配置 CSP / HSTS；站点无账号、无 Cookie、无后端，风险面仅限静态内容。
-- **版本标记**：以 `v*` 标签发布（当前 `v0.2.0`）。
+- **版本标记**：以 `v*` 标签发布（当前 `v0.2.0`），变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 自测
 
