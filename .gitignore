@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.tmp/
+.playwright-cli/
+*.local
+.DS_Store
+
+# 工具私有目录：工作记忆与 IDE 规则，不入库
+.workbuddy/
+.trae/
