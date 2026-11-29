@@ -1,75 +1,89 @@
+<div align="center">
+
 # AlgoLab · 算法动态可视化
 
-把算法执行过程变成可单步、可回退、可并排对比的动画。内置 88 个算法，也支持粘贴自己的 Java 代码自动生成动画。
+**面向考研 408 与算法竞赛备赛的纯前端算法可视化沙盘**
 
-纯前端、零后端、断网可用——构建产物是一个约 700 KB 的 `index.html`，双击即开。
+把算法执行过程变成可单步、可回退、可打断点、可并排对比的动态演示；内置 **88** 个算法，支持粘贴自己的 Java 代码零埋点自动成像。
 
-**在线使用：<https://musan87.github.io/algo-lab/>**
+[![在线体验](https://img.shields.io/badge/在线体验-GitHub_Pages-0ea5e9?style=flat-square&logo=githubpages&logoColor=white)](https://musan87.github.io/algo-lab/)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/musan87/algo-lab/deploy.yml?branch=main&label=部署状态&style=flat-square)](https://github.com/musan87/algo-lab/actions/workflows/deploy.yml)
+[![Algorithms](https://img.shields.io/badge/内置算法-88_个-10b981?style=flat-square)](#内置算法一览)
+[![License](https://img.shields.io/badge/License-MIT-6366f1?style=flat-square)](LICENSE)
 
-## 这是什么
+**[立即在线使用](https://musan87.github.io/algo-lab/)** · [画面预览](#画面预览) · [快速开始](#快速开始) · [运行自己的 Java 代码](#运行自己的-java-代码) · [内置算法一览](#内置算法一览) · [更新日志](CHANGELOG.md)
 
-面向**考研 408 与算法竞赛备赛**的算法可视化沙盘，解决三个问题：
+</div>
 
-- **看得见执行**：每条语句、每次数组读写都会生成一个可回放的帧，能停在任意一步查看变量状态，也能倒着看回去。
-- **看得懂为什么**：每个算法配伪代码、408 考点、真实场景与步骤解说；统计面板把比较/交换次数与理论量级画在同一张图上。
-- **跑得动你的代码**：内置解释器支持常用 Java 语法子集，粘贴平时刷题的代码即可得到同样的动画，不需要手写任何可视化埋点。
+<p align="center">
+  <img src="docs/assets/preview-hero.png" alt="AlgoLab 主界面：快速排序动态可视化、代码调试器与 408 考点提问" width="100%" />
+</p>
+
+## 核心特性
+
+- **真调试器式代码回放**：任意步前进/回退，`Shift + ↓` 按源码行单步推进；行号左侧打点设**断点**，点击任意代码行直达该行的下一次执行；当前行下方 `↳` 悬挂实时**变量快照**，数值变化橙色高亮。
+- **专为 408 与刷题打磨**：每个算法附带伪代码、步骤解说、真实场景与 **408 考点批注**，开启「课堂提问」可在关键步骤自动弹题自测；统计面板将实际比较 / 交换 / 写入次数与理论复杂度画在同一张图上，附带执行足迹、代码热度 TOP5 与操作分布直方图。
+- **粘贴 Java 代码，零埋点自动成像**：内置 Java 子集解释器，直接粘贴平时刷题的代码即可逐帧回放——数组自动绘柱状图，自定义类含 `val + next` 自动生成链表视图，含 `val + left/right` 自动生成二叉树视图。
+- **并排对比 · 分享嵌入 · 离线可用**：支持 2–4 栏分屏并排对比（各栏可独立切换数据模式，同算法对比最好/最坏情况）；支持深链分享当前画面、`?embed=1` 生成 `<iframe>` 嵌入博客/笔记、导出 SVG / PNG 快照；构建产物为单个约 700 KB 的 `index.html`，双击即开、断网可用。
+
+## 画面预览
+
+### 图论与 408 考点互动（Dijkstra 最短路）
+
+支持图边表、字符串、树层序、背包/矩阵表格、并查集指令流等专属输入区；二部图自动左右双列，DAG 自动拓扑分层。
+
+<p align="center">
+  <img src="docs/assets/preview-graph.png" alt="Dijkstra 最短路可视化与 408 考点提问" width="100%" />
+</p>
+
+### 多算法同屏并排对比
+
+2–4 个算法按进度百分比同步推进，每栏可单独切换数据分布（例如同一算法左栏「随机」、右栏「已有序」），主操作最少的一栏自动高亮标注。
+
+<p align="center">
+  <img src="docs/assets/preview-compare.png" alt="四种排序算法同屏并排对比" width="100%" />
+</p>
+
+### 手写 Java 代码自动生成数据结构动画
+
+无需编写任何可视化代码，解释器在执行期自动捕捉数组与对象引用，直接画出随代码逐帧生长的链表与二叉树。
+
+<p align="center">
+  <img src="docs/assets/preview-java.png" alt="自定义 Java 代码自动渲染二叉树与调用栈" width="100%" />
+</p>
 
 ## 快速开始
 
-在线版打开即用。想本地运行或离线使用：
+### 在线使用（推荐）
+
+直接打开 **[https://musan87.github.io/algo-lab/](https://musan87.github.io/algo-lab/)**，纯前端运行，零后端依赖。
+
+### 本地运行与离线单文件构建
+
+需要 **Node.js 20+** 环境：
 
 ```bash
+git clone https://github.com/musan87/algo-lab.git
+cd algo-lab
 npm install
-npm run dev      # 开发服务器 http://127.0.0.1:3200
-npm run build    # 产出 dist/index.html（单文件，双击即开）
+
+npm run dev      # 启动本地开发服务器：http://127.0.0.1:3200
+npm run build    # 构建单文件产物：dist/index.html（约 700 KB，JS/CSS 全部内联）
+npm test         # 运行类型检查与 engine / java / syntax / audit 四套测试
 ```
 
-构建结果把 JS/CSS 全部内联，可以直接拷走、丢 U 盘、放手机上打开，断网也不影响使用。
+构建生成的 `dist/index.html` 不依赖任何外部资源，可直接拷到 U 盘或手机中双击打开、断网使用。
 
-> 在线版与本地单文件版使用不同的 origin，浏览器存储互不相通：主题、上次算法、代码收藏各自独立。
+> [!NOTE]
+> 在线版与本地单文件版属于不同的浏览器 origin，本地存储相互隔离：主题、上次浏览的算法和代码收藏夹各自独立。
 
-## 功能特色
+## 运行自己的 Java 代码
 
-| 能力 | 说明 |
-| --- | --- |
-| 真调试器式代码面板 | 当前执行行高亮；点击任意行跳到该行的**下一次执行**（循环/递归到底后回绕）；行号左侧打点设**断点**，播放到断点自动暂停 |
-| 按行单步 | `Shift + ↓` 一步对齐源码一行（顺带消费紧随的变量事件，等价 IDE 的 F10） |
-| 变量快照 | 当前行下方 `↳` 悬挂显示该行引用的变量值，值变化的变量橙色加亮 |
-| 全量统计 | 比较 / 交换 / 写入全量计数，与理论量级同图对照；另有执行足迹、代码热度 TOP5、操作分布直方图、输入摘要 |
-| 408 考点 | 每个算法标注命题点与常见坑；可开启课堂提问，播到考点自动弹题并暂停 |
-| 专属输入区 | 图按边表 `u v w`、字符串按文本与模式串、树按层序、背包/矩阵按表格、并查集按指令流输入 |
-| 并排对比 | 2–4 个算法分屏、按进度百分比对齐；每栏可独立切换数据模式，主操作最少的一栏自动标注 |
-| 执行轨迹日志 | 「结果」与「日志」分栏：stdout 与逐步执行记录各占一个页签，日志支持三档过滤 |
-| 分享与嵌入 | 深链编码算法/步数/输入/源码；`?embed=1` 生成 iframe 嵌入代码；快照导出 SVG / PNG |
+在左侧栏选择 **「我的代码 → 我的 Java 代码」**，切到右侧 **「源码」** 标签粘贴代码后点击 **「运行」**。支持三种粘贴写法：
 
-## 使用指南
-
-### 键盘快捷键
-
-| 操作 | 快捷键 |
-| --- | --- |
-| 播放 / 暂停 | `空格` |
-| 单步前进 / 后退 | `→` / `←` |
-| 快进 / 快退（大跳） | `Shift + →` / `Shift + ←` |
-| 按行单步（跳到下一行代码） | `Shift + ↓` |
-| 回到开头 / 跳到结尾 | `Home` / `End` |
-
-移动端也可以使用：所有操作都有对应按钮，只是快捷键不可用。
-
-### 输入与数据
-
-- 六种数据模式：随机 / 已有序 / 逆序 / 近乎有序 / 大量重复 / 自定义；固定种子可复现同一组数据。
-- 每类算法有专属输入区：数组类输入规模或自定义数组，图类输入边表（二部图自动左右双列、DAG 自动拓扑分层），树类用层序 `A B C D # E F` 建树。
-- 部分算法有演示规模上限，输入超过上限会被裁剪，保证画面规模与统计口径一致。
-- 事件流有总量预算：极大输入会自动截断并提示，避免浏览器卡死。
-
-### 写自己的 Java 代码
-
-侧栏「我的代码」→「源码」标签，粘贴代码后点「运行」。支持三种贴法：
-
-1. **完整程序**：直接贴平时刷题的代码，数据写在 `main` 里。
-2. **只写方法**：首参为数组即可，其余参数自动填默认值——`dfs(a, path, used)` 直接跑。
-3. **只贴方法体裸语句**：自动包成入口方法，变量 `a` 是输入数组。
+1. **完整程序**：直接贴平时刷题的完整类，测试数据写在 `main` 中。
+2. **只写方法**：首参为数组即可，其余参数自动补默认值（如 `dfs(a, path, used)`）。
+3. **只贴方法体裸语句**：自动包成入口方法，默认变量 `a` 即当前输入数组。
 
 ```java
 static void solve(int[] a) {
@@ -78,31 +92,28 @@ static void solve(int[] a) {
 }
 ```
 
-**支持的语法**：`int/long/double/boolean/char/String`、一维与二维数组、`ArrayList` / `Deque` / `Queue` / `Stack` / `PriorityQueue`（含 lambda 与匿名 Comparator）、`HashMap` / `TreeMap` / `LinkedHashMap` / `HashSet` / `TreeSet`、嵌套泛型、`StringBuilder`、`switch`、`try/catch/finally` + `throw`、匿名类、可变参数、`instanceof`、标签 `break/continue`、`enum`、`Character` / `Math` / `Arrays` / `Integer` / `Long` / `Collections` 常用方法、自定义类（字段 / 构造器 / 实例方法 / `this` / `implements Comparable`）、`Scanner` 与 `BufferedReader` 系列、`PrintWriter` / `BufferedWriter`、`try-with-resources`。
+- **开箱即用模板**：源码面板「载入模板…」内置 **8 个模板**（快速排序、0-1 背包、并查集、单调栈、二分查找、链表反转、二叉树遍历、图边集最短路）。
+- **自动数据结构成像**：普通数组与类字段数组（如并查集 `parent`）自动成像；含 `val + next` 自动渲染链表；含 `val + left/right` 自动渲染二叉树。
+- **安全报错与保留现场**：数组越界、空指针或死循环（25 万步上限）会精准提示行号，报错前已执行的动画帧完整保留。
 
-**不支持**（会明确报错到行号）：泛型通配符与自定义泛型类、lambda 用作比较器之外的函数值、方法引用 `::`、Stream API、多线程、文件 IO、继承与 `super`、接口 default 方法、`String` 正则方法。
+<details>
+<summary><strong>展开查看：支持的 Java 语法清单、限制与常见踩坑</strong></summary>
 
-**易踩坑**：`Scanner.nextInt()` 每次只消费一个整数，`int[] a = sc.nextInt();` 并不等于「读入整个数组」。读数组请先读长度再循环赋值，或直接写 `solve(int[] a)` 由输入面板注入。
+- **已支持的语法**：`int / long / double / boolean / char / String`、一维与二维数组、`ArrayList` / `Deque` / `Queue` / `Stack` / `PriorityQueue`（含 lambda 与匿名 `Comparator`）、`HashMap` / `TreeMap` / `LinkedHashMap` / `HashSet` / `TreeSet`、嵌套泛型、`StringBuilder`、`switch`、`try / catch / finally` + `throw`、匿名类、可变参数、`instanceof`、标签 `break / continue`、`enum`、`Character` / `Math` / `Arrays` / `Integer` / `Long` / `Collections` 常用方法、自定义类（字段 / 构造器 / 实例方法 / `this` / `implements Comparable`）、`Scanner` 与 `BufferedReader` 系列、`PrintWriter` / `BufferedWriter`、`try-with-resources`。
+- **暂不支持（会明确报错到行号）**：泛型通配符与自定义泛型类、lambda 用作比较器之外的函数值、方法引用 `::`、Stream API、多线程、文件 IO、继承与 `super`、接口 `default` 方法、`String` 正则方法。
+- **常见踩坑**：`Scanner.nextInt()` 每次只读一个整数，`int[] a = sc.nextInt();` 不能直接读入整个数组；请先读长度再循环赋值，或直接写 `solve(int[] a)` 由左侧输入面板注入数组。
 
-**模板库**：源码面板「载入模板…」内置 8 个模板——快速排序、0-1 背包、并查集、单调栈、二分查找、链表反转、二叉树遍历、图边集最短路。
+</details>
 
-动画不需要你写：解释器在每条语句、每次数组读写处自动埋点。类里的数组字段（如并查集 `parent`）同样成像；类字段含 `val + next` 自动生成链表视图，含 `val + left/right` 自动生成二叉树视图，手写链表反转、二叉树递归时结构随代码逐帧生长。数组越界、死循环（25 万步上限）会被拦截并提示行号，报错前已执行的动画完整保留。
+## 内置算法一览
 
-### 并排对比
+涵盖 **11 大分类**，完整覆盖考研 408 核心数据结构与算法，同时包含常见竞赛向图论、字符串、进阶数据结构与动态规划算法。
 
-2–4 个算法分屏显示，按进度百分比对齐。每栏可以单独换数据模式——固定同一个算法、左边「随机」右边「已有序」，408 的最好/最坏情况一眼见高下。
-
-### 分享与嵌入
-
-- **复制链接**：把算法、步数、数据模式、规模、种子、专属输入、Java 源码全部编码进 URL，调到某个反例一键发给同学复现。
-- **iframe 嵌入**：任意链接加 `&embed=1` 切到极简模式；顶栏 `</>` 按钮直接生成 `<iframe>` 标签，可粘贴到 Obsidian / Notion / 博客或课件。
-- **React 组件**：`<AlgoPlayer />` 受控播放器，`globalHotkeys={false}` 可让多实例共存；`<StandaloneAlgoPlayer initialAlgoId="kmp" embed />` 一行嵌入。
-- **快照导出**：当前画面导出 SVG / PNG，适合贴进笔记或作业。
-
-## 算法覆盖（88 个）
+<details>
+<summary><strong>展开查看全部 88 个内置算法列表</strong></summary>
 
 | 分类 | 数量 | 算法 |
-| --- | --- | --- |
+| --- | :---: | --- |
 | 排序 | 10 | 快速 · 归并 · 堆 · 直接插入 · 希尔 · 冒泡 · 选择 · 计数 · 基数 · 败者树与多路归并 |
 | 查找 | 6 | 折半 · 分块 · B 树插入与分裂 · B 树删除 · 散列表（链地址） · 散列表（开放定址） |
 | 线性结构 | 6 | 单链表反转 · 双向链表插删 · 顺序表插删 · 循环队列 · 括号匹配 · 中缀转后缀 |
@@ -115,29 +126,41 @@ static void solve(int[] a) {
 | 计算几何 | 2 | 凸包（Andrew 单调链） · 叉积与点线距离 |
 | 回溯 | 3 | N 皇后 · 全排列 · 子集枚举 |
 
-## 常见问题
+</details>
 
-**能离线用吗？**
-能。`npm run build` 产出的 `dist/index.html` 是单文件，断网也能打开，也不需要任何外部资源。
+## 使用技巧与快捷键
 
-**在线版和本地版的数据能同步吗？**
-不能。两者是不同的 origin，浏览器存储互相隔离；主题、上次算法、代码收藏都各自独立。
+| 操作 | 快捷键 |
+| --- | --- |
+| 播放 / 暂停 | `Space` |
+| 单步前进 / 后退 | `→` / `←` |
+| 快进 / 快退（大步跳转） | `Shift + →` / `Shift + ←` |
+| 按行单步（等价 IDE 的 F10） | `Shift + ↓` |
+| 回到开头 / 跳到结尾 | `Home` / `End` |
 
-**粘贴的 Java 代码报「不支持的语法」怎么办？**
-对照上面的「不支持」清单；报错会给出具体行号。若语法在支持范围内却仍报错，欢迎提 Issue。
+- **数据与规模**：提供随机 / 已有序 / 逆序 / 近乎有序 / 大量重复 / 自定义 6 种数据模式，固定随机种子可精确复现。部分算法设有演示规模上限与事件总量预算，超大输入会自动裁剪或截断并提示，确保画面与统计口径一致且不卡顿。
+- **结果与日志分栏**：右侧面板将程序输出（结果）与逐步执行轨迹（日志）拆分为独立页签，轨迹日志支持三档过滤。
+- **分享与嵌入**：顶栏一键复制包含当前算法、步数、输入与源码的分享链接；点击 `</>` 可直接生成极简模式（`&embed=1`）的 `<iframe>` 代码贴入 Obsidian / Notion / 博客 / 课件；支持将当前帧导出为 SVG / PNG。
+- **移动端适配**：手机浏览器可正常使用所有功能按钮（不支持键盘快捷键）。
 
-**输入了 200 个元素，画面却只有 20 多个？**
-该算法有演示规模上限，超出部分会被裁剪，以保证画面与统计口径一致。统计面板的 n 始终是实际参与运算的规模。
+## 技术栈与项目结构
 
-**手机上能用吗？**
-能。所有功能都有按钮，但没有触摸手势，快捷键在移动端不可用。
+基于 **React 18 + TypeScript + Vite** 构建，使用 `vite-plugin-singlefile` 打包为单文件；事件录制与回放内核（`src/core`）完全脱离 React 与 DOM 依赖，便于独立测试与二次扩展。
 
-## 反馈
+```text
+src/
+├── core/        # 事件录制、时间轴回放、状态归约（零 DOM 依赖）
+├── algos/       # 88 个算法定义、408 考点元数据与专属输入解析
+├── java/        # Java 子集词法/语法解析器与自动埋点解释器
+├── viz/         # 数组、树、图、链表、字符串、二维平面等可视化渲染器
+└── ui/          # 播放器（AlgoPlayer / StandaloneAlgoPlayer）、并排对比、日志与快照导出
+scripts/         # 自动化测试套件（audit / engine / java / syntax）
+```
 
-发现问题或有想加的算法，欢迎提 Issue：<https://github.com/musan87/algo-lab/issues>
+> 如需在自己的 React 项目中源码级复用播放器组件，可参考 [src/ui/AlgoPlayer.tsx](src/ui/AlgoPlayer.tsx) 导出的 `AlgoPlayer` 与 `StandaloneAlgoPlayer`。
 
-变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+## 反馈与许可
 
-## 许可证
-
-[MIT](LICENSE)
+- 遇到语法支持问题、发现 Bug 或有希望补充的新算法，欢迎提交 [GitHub Issue](https://github.com/musan87/algo-lab/issues)。
+- 版本变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+- 本项目基于 [MIT License](LICENSE) 开源。
