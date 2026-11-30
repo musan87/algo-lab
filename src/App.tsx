@@ -69,6 +69,15 @@ export default function App() {
     safeSetItem('algo.last', algoId)
   }, [algoId])
 
+  // 手机端抽屉支持 Esc 关闭：键盘用户不必回到顶栏再点一次菜单按钮
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && navOpen) setNavOpen(false)
+    }
+    document.addEventListener('keydown', handleEsc)
+    return () => document.removeEventListener('keydown', handleEsc)
+  }, [navOpen])
+
   const customDef = useMemo(() => makeCustomDef(customSrc), [customSrc])
   const algoList = useMemo(() => [customDef, ...ALGOS], [customDef])
   const def = algoList.find((a) => a.id === algoId) ?? ALGOS[0]
