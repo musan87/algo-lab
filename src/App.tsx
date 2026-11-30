@@ -29,6 +29,8 @@ export default function App() {
     const sp = new URLSearchParams(location.search)
     return sp.get('embed') === '1' || sp.get('minimal') === '1'
   })
+  /** 手机端（≤760px）算法目录以抽屉形式滑出，桌面端该状态不产生任何布局影响 */
+  const [navOpen, setNavOpen] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(
     () => (safeGetItem('algo.theme') as 'dark' | 'light') ?? 'dark',
   )
@@ -228,7 +230,7 @@ export default function App() {
   }
 
   return (
-    <div className={'app' + (embedMode ? ' embed-mode' : '')}>
+    <div className={'app' + (embedMode ? ' embed-mode' : '') + (navOpen ? ' nav-open' : '')}>
       {/* ------------------------------- 侧栏（嵌入模式下隐藏） ------------------------------ */}
       {!embedMode && (
         <aside className="sidebar">
@@ -258,7 +260,10 @@ export default function App() {
                   <button
                     key={a.id}
                     className={'algo-item' + (a.id === algoId ? ' on' : '')}
-                    onClick={() => setAlgoId(a.id)}
+                    onClick={() => {
+                      setAlgoId(a.id)
+                      setNavOpen(false)
+                    }}
                     title={a.blurb}
                   >
                     <span className="dot" />
@@ -288,6 +293,16 @@ export default function App() {
       {/* ------------------------------- 主区 ------------------------------ */}
       <div className="main">
         <header className="topbar">
+          {!embedMode && (
+            <button
+              className="icon-btn nav-toggle"
+              onClick={() => setNavOpen(true)}
+              aria-label="打开算法目录"
+              title="算法目录"
+            >
+              <Icon name="list" />
+            </button>
+          )}
           {embedMode ? (
             <div className="brand">
               <span className="brand-mark">λ</span>
@@ -319,7 +334,7 @@ export default function App() {
                 {compareOn ? '退出对比' : '并排对比'}
               </button>
               <button
-                className="btn sm"
+                className="btn sm hide-sm"
                 onClick={() => {
                   setCompareOn(false)
                   setEmbedMode(true)
@@ -355,7 +370,7 @@ export default function App() {
           </button>
           {!embedMode && (
             <button
-              className="icon-btn"
+              className="icon-btn hide-sm"
               title="复制 iframe 嵌入代码（?embed=1 极简模式，可嵌入笔记/博客/课件）"
               onClick={copyIframe}
             >
@@ -426,6 +441,10 @@ export default function App() {
           />
         )}
       </div>
+
+      {/* 手机端抽屉的遮罩层：点空白处收起目录（桌面端 CSS 隐藏） */}
+      {navOpen && !embedMode && <div className="nav-mask" onClick={() => setNavOpen(false)} />}
+
       {toast && (
         <div className="toast" onClick={() => setToast('')}>
           {toast}
