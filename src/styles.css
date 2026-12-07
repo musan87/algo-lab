@@ -342,12 +342,33 @@ textarea {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  text-align: left;
   padding: 10px 6px 5px;
   font-size: 11px;
   letter-spacing: 0.6px;
   text-transform: uppercase;
   color: var(--fg-dim);
   font-weight: 650;
+}
+
+.cat-title:hover {
+  color: var(--fg-2);
+}
+
+/* 折叠箭头：展开朝下、收起朝右 */
+.cat-caret {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.cat-title.collapsed .cat-caret {
+  transform: rotate(-45deg);
 }
 
 .cat-title span.count {
@@ -1680,8 +1701,12 @@ kbd {
   }
   .topbar {
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 10px;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  /* 顶栏只保留操作，算法名放进下方标签带，避免顶栏折成两行 */
+  .topbar .crumb {
+    display: none;
   }
   /* 折行后不再需要把余量推给右组的弹性占位，否则第二行会被挤到第三行 */
   .topbar .spacer {
@@ -1695,14 +1720,95 @@ kbd {
   .stage-head .blurb {
     display: none;
   }
-  /* 检查器按比例分配高度，不再固定 320px，小屏也能留出可视动画空间 */
+  /* 标题并入同一条标签带，标签带可横滑；视线优先给动画 */
+  .stage-head {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .stage-head .stage-title {
+    flex: none;
+    font-size: 14px;
+  }
+  .stage-head .scenario-wrap {
+    max-width: 190px;
+  }
+  .stage-head::-webkit-scrollbar {
+    display: none;
+  }
+  .viz-area {
+    padding: 8px 10px;
+  }
+  /* 图例压成可横滑的一行，两行会白吃掉约 25px 动画高度 */
+  .hi-legend {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px 10px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+  }
+  /* 横滑时单项不可被压扁，否则「比较/写入」会被拆成竖排单字 */
+  .hi-legend > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  .hi-legend::-webkit-scrollbar {
+    display: none;
+  }
+  /* 控制条压成两行：播放键 + 提问 / 速度 + 时间轴 */
+  .controls {
+    flex-wrap: wrap;
+    gap: 8px;
+    row-gap: 6px;
+    padding: 8px 10px;
+  }
+  .play-btns {
+    order: 1;
+  }
+  .controls > .btn {
+    order: 2;
+  }
+  .speed-box {
+    order: 3;
+  }
+  .timeline {
+    order: 4;
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  /* 并排对比：窄屏改单列并按内容高度排布，避免卡片被压扁后互相叠压 */
+  .cmp-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: min-content;
+    align-content: start;
+  }
+  /* 检查器改为底部面板：收起时只占一条标签栏，展开时最高 40vh */
   .workspace {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 36%);
+    grid-template-rows: minmax(0, 1fr) auto;
   }
   /* 自定义代码页的 580px 固定检查器列会把窄屏撑破，手机上一律单列 */
   .workspace.wide {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) minmax(0, 36%);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .inspector.sheet {
+    display: flex;
+    flex-direction: column-reverse;
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  /* 面板贴在底部，标签栏成为屏幕最下方的常驻入口 */
+  .inspector.sheet .tabs {
+    border-bottom: none;
+    padding: 6px 8px;
+  }
+  .inspector.sheet .tab-body {
+    max-height: 40vh;
+  }
+  /* 收起时内容不渲染占位，只留标签栏 */
+  .inspector.sheet:not(.open) .tab-body {
+    display: none;
   }
   .icon-btn.nav-toggle {
     display: grid;
@@ -1728,13 +1834,5 @@ kbd {
     inset: 0;
     z-index: 39;
     background: rgb(0 0 0 / 45%);
-  }
-}
-
-/* 矮屏手机（如 360×740）：再压缩检查器占比，保证柱状图不被裁掉 */
-@media (max-width: 760px) and (max-height: 800px) {
-  .workspace,
-  .workspace.wide {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 30%);
   }
 }

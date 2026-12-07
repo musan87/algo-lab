@@ -20,6 +20,21 @@ export type Tab = 'code' | 'stats' | 'notes' | 'result' | 'log' | 'input' | 'sou
 /** 使用查找目标值的算法：输入面板只对这些算法显示「查找目标值」控件 */
 const TARGET_ALGOS = new Set(['binarySearch', 'blockSearch', 'twoPointers', 'lowerBound'])
 
+/**
+ * 窄屏探测：断点与 styles.css 的手机媒体查询（760px）保持一致。
+ * 窄屏下检查器改为底部面板——标签栏常驻、内容按需铺开，动画独占其余高度。
+ */
+function useNarrowScreen(): boolean {
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 760px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 760px)')
+    const sync = () => setNarrow(mq.matches)
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+  return narrow
+}
+
 export interface AlgoPlayerProps {
   def: AlgoDef
   mode: InputMode
@@ -80,7 +95,25 @@ export function AlgoPlayer({
   resetTrigger = 0,
   onStepChange,
 }: AlgoPlayerProps) {
-  const [tab, setTab] = useState<Tab>('code')
+  // 记住上次看的面板：手机端下次打开仍停在同一个标签
+  const [tab, setTab] = useState<Tab>(() => {
+    try {
+      return (localStorage.getItem('algo.tab') as Tab | null) ?? 'code'
+    } catch {
+      return 'code'
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('algo.tab', tab)
+    } catch {
+      /* 隐私模式禁用 localStorage 时忽略 */
+    }
+  }, [tab])
+  const narrow = useNarrowScreen()
+  /** 手机端底部面板是否铺开（默认收起，打开即满屏动画） */
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const sheetMode = narrow && !embed
   const [quizOff, setQuizOff] = useState('')
   const [bps, setBps] = useState<number[]>([])
   const [inspectorOpen, setInspectorOpen] = useState(!embed)
@@ -506,7 +539,8 @@ export function AlgoPlayer({
           )}
         </div>
 
-        <HiLegend />
+        {/* 手机上颜色图例并入「统计」面板，不再常驻动画区 */}
+        {!narrow && <HiLegend />}
 
         <div className="controls">
           <div className="play-btns">
@@ -574,14 +608,27 @@ export function AlgoPlayer({
       </section>
 
       {/* ---------------------------- 检查器 ---------------------------- */}
-      {inspectorOpen && (
-        <aside className="inspector">
+      {(inspectorOpen || sheetMode) && (
+        <aside
+          className={'inspector' + (sheetMode ? ' sheet' + (sheetOpen ? ' open' : '') : '')}
+        >
           <div className="tabs">
             {tabList.map((t) => (
               <button
                 key={t.id}
                 className={'tab' + (tab === t.id ? ' on' : '')}
-                onClick={() => setTab(t.id)}
+                onClick={() => {
+                  if (!sheetMode) {
+                    setTab(t.id)
+                    return
+                  }
+                  // 手机上：点当前标签＝收起面板，点其它标签＝切换并铺开
+                  if (sheetOpen && tab === t.id) setSheetOpen(false)
+                  else {
+                    setTab(t.id)
+                    setSheetOpen(true)
+                  }
+                }}
               >
                 {t.label}
                 {t.id === 'notes' && def.notes?.length ? (
@@ -622,19 +669,22 @@ export function AlgoPlayer({
               />
             )}
             {tab === 'stats' && (
-              <StatsPanel
-                def={def}
-                counts={bundle.meta.counts}
-                finalCounts={trace.finalCounts}
-                step={step}
-                total={total}
-                n={trace.n}
-                lineHits={trace.stats.lineHits}
-                hist={trace.stats.hist}
-                histKey={trace.stats.histKey}
-                inputStats={trace.stats.input}
-                touched={bundle.meta.touched}
-              />
+              <>
+                {narrow && <HiLegend />}
+                <StatsPanel
+                  def={def}
+                  counts={bundle.meta.counts}
+                  finalCounts={trace.finalCounts}
+                  step={step}
+                  total={total}
+                  n={trace.n}
+                  lineHits={trace.stats.lineHits}
+                  hist={trace.stats.hist}
+                  histKey={trace.stats.histKey}
+                  inputStats={trace.stats.input}
+                  touched={bundle.meta.touched}
+                />
+              </>
             )}
             {tab === 'notes' && <NotesPanel def={def} />}
             {tab === 'result' && <LogPanel out={bundle.meta.out} />}

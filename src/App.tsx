@@ -57,6 +57,8 @@ export default function App() {
   const [specText, setSpecText] = useState('')
   /** 顶栏轻提示（复制链接等） */
   const [toast, setToast] = useState('')
+  /** 侧栏分类折叠状态；搜索时强制展开，避免匹配项被藏进收起的分组里 */
+  const [collapsedCats, setCollapsedCats] = useState<string[]>([])
   const [resetTrigger, setResetTrigger] = useState(0)
   const [pendingStep, setPendingStep] = useState<number | null>(null)
   const stepRef = useRef(0)
@@ -259,28 +261,44 @@ export default function App() {
           </div>
 
           <nav className="algo-list">
-            {grouped.map((g) => (
-              <div key={g.cat.id}>
-                <div className="cat-title">
-                  {g.cat.name}
-                  <span className="count">{g.items.length}</span>
-                </div>
-                {g.items.map((a) => (
+            {grouped.map((g) => {
+              const collapsed = !q.trim() && collapsedCats.includes(g.cat.id)
+              return (
+                <div key={g.cat.id}>
                   <button
-                    key={a.id}
-                    className={'algo-item' + (a.id === algoId ? ' on' : '')}
-                    onClick={() => {
-                      setAlgoId(a.id)
-                      setNavOpen(false)
-                    }}
-                    title={a.blurb}
+                    className={'cat-title' + (collapsed ? ' collapsed' : '')}
+                    onClick={() =>
+                      setCollapsedCats((prev) =>
+                        prev.includes(g.cat.id)
+                          ? prev.filter((id) => id !== g.cat.id)
+                          : [...prev, g.cat.id],
+                      )
+                    }
+                    aria-expanded={!collapsed}
+                    title={collapsed ? `展开「${g.cat.name}」` : `收起「${g.cat.name}」`}
                   >
-                    <span className="dot" />
-                    {a.name}
+                    <span className="cat-caret" />
+                    {g.cat.name}
+                    <span className="count">{g.items.length}</span>
                   </button>
-                ))}
-              </div>
-            ))}
+                  {!collapsed &&
+                    g.items.map((a) => (
+                      <button
+                        key={a.id}
+                        className={'algo-item' + (a.id === algoId ? ' on' : '')}
+                        onClick={() => {
+                          setAlgoId(a.id)
+                          setNavOpen(false)
+                        }}
+                        title={a.blurb}
+                      >
+                        <span className="dot" />
+                        {a.name}
+                      </button>
+                    ))}
+                </div>
+              )
+            })}
             {grouped.length === 0 && <div className="empty">没有匹配的算法</div>}
           </nav>
 
