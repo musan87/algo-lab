@@ -25,8 +25,13 @@ const TARGET_ALGOS = new Set(['binarySearch', 'blockSearch', 'twoPointers', 'low
  * 窄屏下检查器改为底部面板——标签栏常驻、内容按需铺开，动画独占其余高度。
  */
 function useNarrowScreen(): boolean {
-  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 760px)').matches)
+  const [narrow, setNarrow] = useState(() => {
+    // SSR / 非浏览器环境（无 window 或 matchMedia）一律按桌面处理
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia('(max-width: 760px)').matches
+  })
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const mq = window.matchMedia('(max-width: 760px)')
     const sync = () => setNarrow(mq.matches)
     mq.addEventListener('change', sync)

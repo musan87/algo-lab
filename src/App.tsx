@@ -58,7 +58,16 @@ export default function App() {
   /** 顶栏轻提示（复制链接等） */
   const [toast, setToast] = useState('')
   /** 侧栏分类折叠状态；搜索时强制展开，避免匹配项被藏进收起的分组里 */
-  const [collapsedCats, setCollapsedCats] = useState<string[]>([])
+  const [collapsedCats, setCollapsedCats] = useState<string[]>(() => {
+    const saved = safeGetItem('algo.collapsedCats')
+    if (!saved) return []
+    try {
+      const parsed: unknown = JSON.parse(saved)
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+    } catch {
+      return []
+    }
+  })
   const [resetTrigger, setResetTrigger] = useState(0)
   const [pendingStep, setPendingStep] = useState<number | null>(null)
   const stepRef = useRef(0)
@@ -70,6 +79,9 @@ export default function App() {
   useEffect(() => {
     safeSetItem('algo.last', algoId)
   }, [algoId])
+  useEffect(() => {
+    safeSetItem('algo.collapsedCats', JSON.stringify(collapsedCats))
+  }, [collapsedCats])
 
   // 手机端抽屉支持 Esc 关闭：键盘用户不必回到顶栏再点一次菜单按钮
   useEffect(() => {
