@@ -101,6 +101,12 @@ export const SCENARIO: Record<string, string> = {
   lcs: 'git diff 找出两版本文本的最长公共部分',
   // 回溯
   nqueen: '棋盘上摆皇后，任意两个不互相攻击',
+  // 操作系统
+  fcfs: '打印机按提交顺序处理文档队列，先来的先打印',
+  sjf: '批处理作业调度：先跑预计最短的作业，压低平均等待',
+  prio: '急诊分诊：优先级高的病人先就诊，普通号排队等待',
+  rr: '分时系统给每个终端进程轮流分配一个时间片',
+  mlfq: '通用操作系统调度交互进程：短任务与 I/O 进程留在高优先级队列',
   // 自定义
   custom: '跑自己写的板子，看每一步到底发生了什么',
 }
@@ -135,6 +141,11 @@ export const NO_SCALE = new Set([
   'intervalDP',
   'bitmaskDP',
   'digitDP',
+  'fcfs',
+  'sjf',
+  'prio',
+  'rr',
+  'mlfq',
   'treeDP',
   'gcd',
   'exgcd',

@@ -45,6 +45,7 @@ import { lca } from './tree/lca'
 import { hld } from './tree/hld'
 import { manacher } from './string/manacher'
 import { acAuto } from './string/ac'
+import { fcfs, mlfq, prioritySched, roundRobin, sjf } from './os/schedule'
 
 export const ALGOS: AlgoDef[] = [
   // 排序
@@ -146,6 +147,12 @@ export const ALGOS: AlgoDef[] = [
   nQueens,
   permutations,
   subsets,
+  // 操作系统
+  fcfs,
+  sjf,
+  prioritySched,
+  roundRobin,
+  mlfq,
 ]
 
 export const ALGO_MAP = new Map(ALGOS.map((a) => [a.id, a]))

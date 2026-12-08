@@ -7,6 +7,7 @@ import { StrViz } from './StrViz'
 import { PlaneViz } from './PlaneViz'
 import { FsmViz } from './FsmViz'
 import { MatrixViz, SqViz } from './SimpleViews'
+import { GanttViz } from './GanttViz'
 
 export function ViewRenderer({ state }: { state: VizState }) {
   switch (state.kind) {
@@ -28,6 +29,8 @@ export function ViewRenderer({ state }: { state: VizState }) {
       return <PlaneViz s={state} />
     case 'fsm':
       return <FsmViz s={state} />
+    case 'gantt':
+      return <GanttViz s={state} />
     default:
       return <div className="empty">该视图即将支持</div>
   }

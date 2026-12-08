@@ -88,6 +88,17 @@ export function initBundle(specs: ViewSpec[]): Bundle {
           ptr: {},
         }
         break
+      case 'gantt':
+        views[s.id] = {
+          kind: 'gantt',
+          rows: s.rows.map((r) => ({ ...r })),
+          ticks: Math.max(1, s.ticks ?? 1),
+          cur: -1,
+          bars: [],
+          hi: {},
+          title: s.title,
+        }
+        break
     }
   }
   return {
@@ -216,7 +227,8 @@ export function applyEvent(b: Bundle, ev: Event): void {
         view.kind === 'array' ||
         view.kind === 'str' ||
         view.kind === 'plane' ||
-        view.kind === 'fsm'
+        view.kind === 'fsm' ||
+        view.kind === 'gantt'
       ) {
         for (const id of ev.ids) view.hi[String(id)] = ev.st
         return
@@ -395,6 +407,22 @@ export function applyEvent(b: Bundle, ev: Event): void {
       const k = cellKey(ev.r, ev.c)
       if (ev.st === undefined) delete view.hi[k]
       else view.hi[k] = ev.st
+      return
+    }
+    /* -------------------------------- 甘特图 ------------------------------ */
+    case 'gspan': {
+      if (view.kind !== 'gantt') return
+      view.bars.push({ row: ev.row, from: ev.from, to: ev.to, label: ev.label })
+      return
+    }
+    case 'gcur': {
+      if (view.kind !== 'gantt') return
+      view.cur = ev.t
+      return
+    }
+    case 'gticks': {
+      if (view.kind !== 'gantt') return
+      if (ev.n > view.ticks) view.ticks = ev.n
       return
     }
     default:

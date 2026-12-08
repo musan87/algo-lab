@@ -31,6 +31,7 @@ export type ViewKind =
   | 'str'
   | 'plane'
   | 'fsm'
+  | 'gantt'
 
 /* ---------------------------------- 视图状态 --------------------------------- */
 
@@ -184,6 +185,35 @@ export interface FsmState {
   hist: string[]
 }
 
+/* ---------------------------------- 甘特图 --------------------------------- */
+
+export interface GanttRow {
+  id: string
+  label: string
+}
+
+export interface GanttBar {
+  row: string
+  /** 起始时刻（含） */
+  from: number
+  /** 结束时刻（不含） */
+  to: number
+  /** 条内文字，缺省显示进程名 */
+  label?: string
+}
+
+/** 进程调度时间轴：每行一个进程，横轴为时刻，色块表示「这一段在占用 CPU」 */
+export interface GanttState {
+  kind: 'gantt'
+  rows: GanttRow[]
+  ticks: number
+  /** 当前时刻游标；-1 表示还没开始 */
+  cur: number
+  bars: GanttBar[]
+  hi: Record<string, HiState>
+  title?: string
+}
+
 export interface StrState {
   kind: 'str'
   rows: StrRow[]
@@ -202,6 +232,7 @@ export type VizState =
   | StrState
   | PlaneState
   | FsmState
+  | GanttState
 
 /* ---------------------------------- 元状态 ---------------------------------- */
 
@@ -286,6 +317,10 @@ export type Event =
   /* —— 状态转移图 —— */
   | { k: 'cur'; v: string; id: Id | null }
   | { k: 'hist'; v: string; text: string }
+  /* —— 甘特图（进程调度时间轴） —— */
+  | { k: 'gspan'; v: string; row: string; from: number; to: number; label?: string }
+  | { k: 'gcur'; v: string; t: number }
+  | { k: 'gticks'; v: string; n: number }
   /* —— 元信息 —— */
   | { k: 'line'; n: number }
   | { k: 'cnt'; name: string; d: number }
@@ -304,6 +339,7 @@ export const VIEW_LABEL: Record<ViewKind, string> = {
   str: '字符串',
   plane: '坐标系',
   fsm: '状态机',
+  gantt: '甘特图',
 }
 
 /* --------------------------------- 工具函数 --------------------------------- */

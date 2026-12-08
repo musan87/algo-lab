@@ -25,6 +25,15 @@ export type ViewSpec =
   | { id: string; kind: 'str'; label: string; rows: { label: string; cells: Value[] }[] }
   | { id: string; kind: 'plane'; label: string; points: PlanePoint[]; unit?: number }
   | { id: string; kind: 'fsm'; label: string; nodes: FsmNode[]; edges: FsmEdge[] }
+  | {
+      id: string
+      kind: 'gantt'
+      label: string
+      rows: { id: string; label: string }[]
+      /** 横轴总刻度，可先给初值，后续用 gticks 扩展 */
+      ticks?: number
+      title?: string
+    }
 
 /* ------------------------------- 数组句柄 ------------------------------- */
 
@@ -438,6 +447,44 @@ export class SqH {
   }
 }
 
+/* ------------------------------ 甘特图句柄 ------------------------------ */
+
+export class GanttH {
+  constructor(
+    private t: Tracer,
+    readonly id: string,
+  ) {}
+
+  /** 在 row 行画一段 [from, to) 的占用块 */
+  span(row: string, from: number, to: number, label?: string) {
+    if (to <= from) return
+    this.t.emit({ k: 'gspan', v: this.id, row, from, to, label })
+  }
+
+  /** 移动「当前时刻」游标 */
+  cur(t: number) {
+    this.t.emit({ k: 'gcur', v: this.id, t })
+  }
+
+  /** 扩展横轴总刻度（模拟前往往不知道总时长） */
+  ticks(n: number) {
+    this.t.emit({ k: 'gticks', v: this.id, n })
+  }
+
+  /** 整行高亮：正在运行 / 已完成 / 已排除 */
+  row(id: string, st: HiState = 'active') {
+    this.t.emit({ k: 'hi', v: this.id, ids: [id], st })
+  }
+
+  unhi(ids?: string | string[]) {
+    this.t.emit({
+      k: 'unhi',
+      v: this.id,
+      ids: ids === undefined ? undefined : Array.isArray(ids) ? ids : [ids],
+    })
+  }
+}
+
 /* --------------------------------- Tracer -------------------------------- */
 
 export class Tracer {
@@ -591,6 +638,25 @@ export class Tracer {
       kind: 'sq',
       label: opts.label ?? (type === 'stack' ? '栈' : '队列'),
       type,
+      title: opts.title,
+    })
+    this.handleMap.set(id, h)
+    return h
+  }
+
+  /** 甘特图：进程调度时间轴（每行一个进程，横轴为时刻） */
+  gantt(
+    id: string,
+    rows: { id: string; label: string }[],
+    opts: { label?: string; ticks?: number; title?: string } = {},
+  ) {
+    const h = new GanttH(this, id)
+    this.specs.push({
+      id,
+      kind: 'gantt',
+      label: opts.label ?? '调度甘特图',
+      rows,
+      ticks: opts.ticks,
       title: opts.title,
     })
     this.handleMap.set(id, h)

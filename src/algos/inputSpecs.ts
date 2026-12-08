@@ -417,6 +417,51 @@ export const intervalsSpec: InputSpec = {
   },
 }
 
+/* ------------------------- 进程表（操作系统调度） ------------------------- */
+
+export interface ProcInput {
+  id: string
+  arrive: number
+  burst: number
+  prio: number
+}
+
+/**
+ * 进程表：每行「到达 运行 [优先级]」，可选首行「q 2」指定时间片。
+ * parse → `{ procs, quantum }`（quantum = 0 表示用算法默认时间片）。
+ */
+export const processSpec: InputSpec = {
+  kind: 'table',
+  hint: '每行一个进程「到达 运行 [优先级]」，可在首行写「q 2」指定时间片。最多 8 个进程：到达 0~20、运行 1~9、优先级 1~9（数字越小越优先）。留空使用内置示例。',
+  placeholder: 'q 2\n0 5 3\n1 3 1\n2 1 2\n4 4 4',
+  parse: (text) => {
+    const lines = text.trim().split('\n').filter((l) => l.trim())
+    if (!lines.length) return { ok: true, payload: {} }
+    let quantum = 0
+    let start = 0
+    const qm = lines[0].trim().match(/^q\s*=?\s*(\d+)$/i)
+    if (qm) {
+      quantum = Number(qm[1])
+      start = 1
+      if (quantum < 1 || quantum > 8) return { ok: false, err: '时间片需在 1~8 之间' }
+    }
+    const procs: ProcInput[] = []
+    for (let i = start; i < lines.length; i++) {
+      const tok = lines[i].trim().split(/[\s,]+/).filter(Boolean).map(Number)
+      if (tok.length < 2 || tok.length > 3 || tok.some((x) => !Number.isInteger(x)))
+        return { ok: false, err: `第 ${i + 1} 行应为「到达 运行 [优先级]」两到三个整数` }
+      const [arrive, burst, prio = 5] = tok
+      if (arrive < 0 || arrive > 20) return { ok: false, err: `第 ${i + 1} 行到达时间需在 0~20` }
+      if (burst < 1 || burst > 9) return { ok: false, err: `第 ${i + 1} 行运行时间需在 1~9` }
+      if (prio < 1 || prio > 9) return { ok: false, err: `第 ${i + 1} 行优先级需在 1~9` }
+      procs.push({ id: `P${procs.length + 1}`, arrive, burst, prio })
+    }
+    if (!procs.length) return { ok: false, err: '至少要有 1 个进程' }
+    if (procs.length > 8) return { ok: false, err: `进程数上限 8 个（当前 ${procs.length} 个）` }
+    return { ok: true, payload: { procs, quantum } }
+  },
+}
+
 /** 数字矩阵：每行空格分隔 → `{ matrix: number[][] }` */
 export const matrixSpec = (
   hint: string,

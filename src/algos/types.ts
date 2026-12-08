@@ -13,6 +13,7 @@ export type CatId =
   | 'geom'
   | 'dp'
   | 'backtrack'
+  | 'os'
 
 export interface Cat {
   id: CatId
@@ -33,6 +34,7 @@ export const CATS: Cat[] = [
   { id: 'geom', name: '计算几何', hint: '叉积 / 凸包 / 点线关系' },
   { id: 'dp', name: '动态规划', hint: '背包 / LIS / LCS / 区间 DP' },
   { id: 'backtrack', name: '回溯', hint: 'N 皇后 / 排列组合' },
+  { id: 'os', name: '操作系统', hint: '进程调度：FCFS / SJF / RR / 优先级 / 多级反馈' },
 ]
 
 export interface Note {
