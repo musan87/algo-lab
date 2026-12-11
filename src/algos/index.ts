@@ -46,6 +46,7 @@ import { hld } from './tree/hld'
 import { manacher } from './string/manacher'
 import { acAuto } from './string/ac'
 import { fcfs, mlfq, prioritySched, roundRobin, sjf } from './os/schedule'
+import { clook, cscan, diskFcfs, look, scan, sstf } from './os/disk'
 
 export const ALGOS: AlgoDef[] = [
   // 排序
@@ -153,6 +154,13 @@ export const ALGOS: AlgoDef[] = [
   prioritySched,
   roundRobin,
   mlfq,
+  // 磁盘调度
+  diskFcfs,
+  sstf,
+  scan,
+  cscan,
+  look,
+  clook,
 ]
 
 export const ALGO_MAP = new Map(ALGOS.map((a) => [a.id, a]))

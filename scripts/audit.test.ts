@@ -17,6 +17,8 @@ import {
   hashSpec,
   kmpSpec,
   wordsSpec,
+  processSpec,
+  diskSpec,
 } from '../src/algos/inputSpecs'
 
 const CODE_MAX_WIDTH = 68 // 代码面板 520px / 11px 等宽 ≈ 68 字符容量，超过会被横向截断
@@ -202,9 +204,112 @@ for (const [id, cat] of Object.entries(EXPECT_CAT)) {
   failP0('KMP 缺模式串被拒绝', !f10.ok)
   const f11 = wordsSpec.parse('apple Apple1') // 非 a-z 词 → 拒绝
   failP0('Trie 词表非法字符被拒绝', !f11.ok)
+  // 进程表 / 磁盘表：解析边界
+  const p1 = processSpec.parse('q 2\n0 5 3\n1 3 1')
+  failP0(
+    '进程表解析（含时间片）',
+    ok(p1) && (p1 as { payload: { quantum: number } }).payload.quantum === 2,
+  )
+  failP0('进程表 burst=0 被拒绝', !processSpec.parse('0 0').ok)
+  failP0('进程表时间片超上限被拒绝', !processSpec.parse('q 9\n0 1').ok)
+  const d1 = diskSpec.parse('53 R 98 183')
+  failP0(
+    '磁盘表首行方向后的磁道不丢失',
+    ok(d1) &&
+      (d1 as { payload: { tracks: number[] } }).payload.tracks.join(',') === '98,183',
+  )
+  failP0('磁盘表磁道越界被拒绝', !diskSpec.parse('53 R\n200').ok)
+  failP0('磁盘表方向非法被拒绝', !diskSpec.parse('53 X\n10').ok)
 }
 function failP0(name: string, cond: boolean, extra = '') {
   if (!cond) warn('inputSpecs', '解析器', `${name} ${extra}—— 防回归断言失败`)
+}
+
+/* ------------------------- 2c. 调度类数值断言 ------------------------- */
+
+/** 从事件流里累加寻道距离（svert 相邻顶点差） */
+function seekTotal(def: (typeof ALGOS)[number], custom?: Record<string, unknown>): number {
+  const t = new Tracer()
+  def.run(t, { arr: [], custom })
+  const vs = t.events.filter((e) => e.k === 'svert') as unknown as { track: number }[]
+  let sum = 0
+  for (let i = 1; i < vs.length; i++) sum += Math.abs(vs[i].track - vs[i - 1].track)
+  return sum
+}
+
+{
+  // 经典例题：head=53, dir=R, 请求 98 183 37 122 14 124 65 67
+  const expectDisk: [string, number][] = [
+    ['diskFcfs', 640],
+    ['sstf', 236],
+    ['scan', 331],
+    ['cscan', 382],
+    ['look', 299],
+    ['clook', 322],
+  ]
+  for (const [id, want] of expectDisk) {
+    const def = ALGOS.find((a) => a.id === id)
+    if (!def) {
+      warn(id, '数值回归', '算法不存在（期望值表过期）')
+      continue
+    }
+    const got = seekTotal(def)
+    if (got !== want) warn(id, '数值回归', `默认输入总寻道 ${got}，期望 ${want}`)
+  }
+
+  // 教材口径：另一侧没有请求时，SCAN 仍扫到端点、C-SCAN 仍回跳
+  const oneSided = (id: string) => {
+    const def = ALGOS.find((a) => a.id === id)
+    return def ? seekTotal(def, { head: 10, dir: 'R', tracks: [50, 100] }) : -1
+  }
+  if (oneSided('scan') !== 189)
+    warn('scan', '数值回归', `单侧请求应扫到 199（期望 189，实得 ${oneSided('scan')}）`)
+  if (oneSided('cscan') !== 388)
+    warn('cscan', '数值回归', `单侧请求应回跳到 0（期望 388，实得 ${oneSided('cscan')}）`)
+}
+
+{
+  // 进程调度：默认 5 进程的甘特段顺序（教材调度顺序）
+  const spans = (id: string) => {
+    const def = ALGOS.find((a) => a.id === id)
+    if (!def) return ''
+    const t = new Tracer()
+    def.run(t, { arr: [] })
+    return (
+      t.events.filter((e) => e.k === 'gspan') as unknown as {
+        row: string
+        from: number
+        to: number
+      }[]
+    )
+      .map((s) => `${s.row}[${s.from},${s.to})`)
+      .join(' ')
+  }
+  const wantFcfs = 'P1[0,5) P2[5,8) P3[8,9) P4[9,13) P5[13,15)'
+  const wantSjf = 'P1[0,5) P3[5,6) P5[6,8) P2[8,11) P4[11,15)'
+  if (spans('fcfs') !== wantFcfs) warn('fcfs', '数值回归', `FCFS 甘特段：${spans('fcfs')}`)
+  if (spans('sjf') !== wantSjf) warn('sjf', '数值回归', `SJF 甘特段：${spans('sjf')}`)
+}
+
+{
+  // MLFQ：就绪队列必须是三行表格，且播放中真的往三行写入进程
+  // （曾用一条 FIFO 混排，等于把「降级 / 高优先级先调度」画没了）
+  const mlfq = ALGOS.find((a) => a.id === 'mlfq')
+  if (!mlfq) warn('mlfq', '数值回归', '算法不存在（期望值表过期）')
+  else {
+    const t = new Tracer()
+    mlfq.run(t, { arr: [] })
+    const writes = t.events.filter((e) => e.k === 'cell' && e.v === 'ready') as unknown as {
+      r: number
+      val?: string | null
+    }[]
+    const filled = writes.filter((w) => typeof w.val === 'string' && (w.val as string).length > 0)
+    const rows = [...new Set(filled.map((w) => w.r))].sort()
+    if (filled.length < 5)
+      warn('mlfq', '数值回归', `就绪队列表格只写入 ${filled.length} 次进程，期望至少 5 次`)
+    if (rows.join(',') !== '0,1,2')
+      warn('mlfq', '数值回归', `就绪队列应写入 Q0/Q1/Q2 三行，实际写入行 [${rows.join(',')}]`)
+  }
 }
 
 /* ----------------------------- 3. 输出报告 ----------------------------- */

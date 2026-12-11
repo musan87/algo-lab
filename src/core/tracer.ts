@@ -34,6 +34,7 @@ export type ViewSpec =
       ticks?: number
       title?: string
     }
+  | { id: string; kind: 'seek'; label: string; maxTrack: number; count?: number; title?: string }
 
 /* ------------------------------- 数组句柄 ------------------------------- */
 
@@ -485,6 +486,32 @@ export class GanttH {
   }
 }
 
+/* ---------------------------- 寻道轨迹句柄 ---------------------------- */
+
+export class SeekH {
+  constructor(
+    private t: Tracer,
+    readonly id: string,
+  ) {}
+
+  /** 追加一个轨迹顶点（起点 / 服务到的磁道 / 折返点 / 回跳点） */
+  vert(track: number, opts: { label?: string; turn?: boolean; jump?: boolean } = {}) {
+    this.t.emit({
+      k: 'svert',
+      v: this.id,
+      track,
+      label: opts.label,
+      turn: opts.turn,
+      jump: opts.jump,
+    })
+  }
+
+  /** 当前磁头走到第几个顶点 */
+  cur(i: number) {
+    this.t.emit({ k: 'scur', v: this.id, i })
+  }
+}
+
 /* --------------------------------- Tracer -------------------------------- */
 
 export class Tracer {
@@ -657,6 +684,25 @@ export class Tracer {
       label: opts.label ?? '调度甘特图',
       rows,
       ticks: opts.ticks,
+      title: opts.title,
+    })
+    this.handleMap.set(id, h)
+    return h
+  }
+
+  /** 寻道轨迹：磁盘调度（纵轴磁道、横轴服务顺序） */
+  seek(
+    id: string,
+    maxTrack: number,
+    opts: { label?: string; title?: string; count?: number } = {},
+  ) {
+    const h = new SeekH(this, id)
+    this.specs.push({
+      id,
+      kind: 'seek',
+      label: opts.label ?? '寻道轨迹',
+      maxTrack,
+      count: opts.count,
       title: opts.title,
     })
     this.handleMap.set(id, h)

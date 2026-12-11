@@ -99,6 +99,16 @@ export function initBundle(specs: ViewSpec[]): Bundle {
           title: s.title,
         }
         break
+      case 'seek':
+        views[s.id] = {
+          kind: 'seek',
+          maxTrack: s.maxTrack,
+          verts: [],
+          total: Math.max(0, s.count ?? 0),
+          cur: -1,
+          title: s.title,
+        }
+        break
     }
   }
   return {
@@ -423,6 +433,17 @@ export function applyEvent(b: Bundle, ev: Event): void {
     case 'gticks': {
       if (view.kind !== 'gantt') return
       if (ev.n > view.ticks) view.ticks = ev.n
+      return
+    }
+    /* ------------------------------ 寻道轨迹 ------------------------------ */
+    case 'svert': {
+      if (view.kind !== 'seek') return
+      view.verts.push({ track: ev.track, label: ev.label, turn: ev.turn, jump: ev.jump })
+      return
+    }
+    case 'scur': {
+      if (view.kind !== 'seek') return
+      view.cur = ev.i
       return
     }
     default:

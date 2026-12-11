@@ -418,7 +418,6 @@ export const intervalsSpec: InputSpec = {
 }
 
 /* ------------------------- 进程表（操作系统调度） ------------------------- */
-
 export interface ProcInput {
   id: string
   arrive: number
@@ -455,10 +454,64 @@ export const processSpec: InputSpec = {
       if (burst < 1 || burst > 9) return { ok: false, err: `第 ${i + 1} 行运行时间需在 1~9` }
       if (prio < 1 || prio > 9) return { ok: false, err: `第 ${i + 1} 行优先级需在 1~9` }
       procs.push({ id: `P${procs.length + 1}`, arrive, burst, prio })
+      // 上限在循环内短路，超大粘贴文本不必先收完再报错
+      if (procs.length > 8) return { ok: false, err: '进程数上限 8 个（已超出）' }
     }
     if (!procs.length) return { ok: false, err: '至少要有 1 个进程' }
-    if (procs.length > 8) return { ok: false, err: `进程数上限 8 个（当前 ${procs.length} 个）` }
     return { ok: true, payload: { procs, quantum } }
+  },
+}
+
+/* ------------------------- 磁盘请求（寻道调度） ------------------------- */
+
+export interface DiskInput {
+  head: number
+  dir: 'L' | 'R'
+  tracks: number[]
+}
+
+/**
+ * 磁盘调度输入：首行「起始磁道 [方向 L/R]」，磁道号可接在首行后面，也可从第二行起填。
+ * parse → `{ head, dir, tracks }`。
+ */
+export const diskSpec: InputSpec = {
+  kind: 'table',
+  hint: '首行写「起始磁道 [方向 L/R]」，磁道号可接在首行后面或从第二行起填（换行 / 空格分隔）。方向只影响 SCAN / C-SCAN / LOOK / C-LOOK，缺省 R。磁道 0~199，请求最多 12 个。留空使用内置示例。',
+  placeholder: '53 R\n98 183 37 122 14 124 65 67',
+  parse: (text) => {
+    const lines = text.trim().split('\n').filter((l) => l.trim())
+    if (!lines.length) return { ok: true, payload: {} }
+    const headTok = lines[0].trim().split(/[\s,]+/).filter(Boolean)
+    const head = Number(headTok[0])
+    if (!Number.isInteger(head) || head < 0 || head > 199)
+      return { ok: false, err: '首行第 1 个数是起始磁道，必须是 0~199 的整数' }
+    const rawDir = (headTok[1] ?? 'R').toUpperCase()
+    if (rawDir !== 'L' && rawDir !== 'R')
+      return { ok: false, err: `首行方向只能写 L 或 R（当前「${headTok[1]}」）` }
+    const tracks: number[] = []
+    // 上限在循环内短路：粘贴超大文本时不必先收完所有 token 再报错
+    const push = (tok: string, lineNo: number): string | null => {
+      const v = Number(tok)
+      if (!Number.isInteger(v) || v < 0 || v > 199)
+        return `第 ${lineNo} 行的「${tok}」不是 0~199 的磁道号`
+      tracks.push(v)
+      if (tracks.length > 12) return `请求数上限 12 个（已超出）`
+      return null
+    }
+    // 首行方向之后的 token 也当作磁道号（不能静默丢弃）
+    for (const tok of headTok.slice(2)) {
+      const err = push(tok, 1)
+      if (err) return { ok: false, err }
+    }
+    for (let i = 1; i < lines.length; i++) {
+      for (const tok of lines[i].trim().split(/[\s,]+/).filter(Boolean)) {
+        const err = push(tok, i + 1)
+        if (err) return { ok: false, err }
+      }
+    }
+    if (!tracks.length)
+      return { ok: false, err: '至少要有 1 个磁道请求（接在首行方向后，或从第二行起填）' }
+    return { ok: true, payload: { head, dir: rawDir, tracks } }
   },
 }
 

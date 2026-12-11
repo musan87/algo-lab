@@ -25,6 +25,8 @@ interface QOp {
   t: number
   k: 'push' | 'pop'
   id: string
+  /** 多级反馈队列专用：操作发生在哪一级队列 */
+  level?: number
 }
 
 interface Sim {
@@ -39,11 +41,34 @@ function readInput(input: { custom?: Record<string, unknown> }): {
   procs: ProcInput[]
   quantum: number
 } {
-  const raw = input.custom?.procs as ProcInput[] | undefined
+  // SDK / registerAlgo 入口可能绕过 inputSpec 直接传 custom：脏数据（非整数、burst=0、NaN）
+  // 会算出 NaN 周转并在甘特图上画出非法坐标，这里先收敛再回退到内置示例
+  const raw = input.custom?.procs
+  const valid = Array.isArray(raw)
+    ? (raw as ProcInput[]).filter(
+        (p) =>
+          !!p &&
+          typeof p.id === 'string' &&
+          Number.isInteger(p.arrive) &&
+          p.arrive >= 0 &&
+          Number.isInteger(p.burst) &&
+          p.burst >= 1 &&
+          Number.isInteger(p.prio) &&
+          p.prio >= 1 &&
+          p.prio <= 9,
+      )
+    : []
+  // 重复 id 会让「已完成数 < 进程数」永远不成立，靠 guard 兜底后输出错误统计
+  const seen = new Set<string>()
+  const procs = valid.filter((p) => {
+    if (seen.has(p.id)) return false
+    seen.add(p.id)
+    return true
+  })
   const q = Number(input.custom?.quantum ?? 0)
   return {
-    procs: raw && raw.length ? raw.map((p) => ({ ...p })) : DEFAULT_PROCS.map((p) => ({ ...p })),
-    quantum: Number.isFinite(q) && q > 0 ? q : 0,
+    procs: procs.length ? procs : DEFAULT_PROCS.map((p) => ({ ...p })),
+    quantum: Number.isInteger(q) && q >= 1 && q <= 8 ? q : 0,
   }
 }
 
@@ -139,7 +164,7 @@ function simMlfq(procs: ProcInput[], quanta: number[]): Sim {
       if (arrived.has(p.id) || p.arrive > upto) continue
       arrived.add(p.id)
       queues[0].push(p.id)
-      qops.push({ t: Math.max(t, p.arrive), k: 'push', id: p.id })
+      qops.push({ t: Math.max(t, p.arrive), k: 'push', id: p.id, level: 0 })
     }
   }
 
@@ -153,7 +178,7 @@ function simMlfq(procs: ProcInput[], quanta: number[]): Sim {
       continue
     }
     const id = queues[lv].shift() as string
-    qops.push({ t, k: 'pop', id })
+    qops.push({ t, k: 'pop', id, level: lv })
     if (!startedAt.has(id)) startedAt.set(id, t)
     const run = Math.min(quanta[lv], left.get(id) as number)
     segments.push({ id, from: t, to: t + run, level: lv })
@@ -162,8 +187,9 @@ function simMlfq(procs: ProcInput[], quanta: number[]): Sim {
     if (left.get(id) === 0) finishedAt.set(id, t)
     enqueue(t)
     if ((left.get(id) as number) > 0) {
-      queues[Math.min(lv + 1, levels - 1)].push(id)
-      qops.push({ t, k: 'push', id })
+      const nl = Math.min(lv + 1, levels - 1)
+      queues[nl].push(id)
+      qops.push({ t, k: 'push', id, level: nl })
     }
   }
   return { total: t, segments, startedAt, finishedAt, qops }
@@ -174,8 +200,8 @@ function simMlfq(procs: ProcInput[], quanta: number[]): Sim {
 interface PlayOpts {
   /** 伪代码里可供停靠的行号（1 基）：取任务 / 运行一个时间片 / 进程完成 */
   lines: { pick: number; run: number; done: number; idle?: number }
-  /** 是否额外显示就绪队列视图（RR / MLFQ 的主角） */
-  withQueue?: boolean
+  /** 是否额外显示就绪队列视图（RR = 单条 FIFO；MLFQ = 三级队列） */
+  queue?: 'fifo' | 'levels'
   /** 色块内文字（MLFQ 用来标注当前级别） */
   barLabel?: (seg: Seg) => string
 }
@@ -190,9 +216,33 @@ function playSim(t: Tracer, procs: ProcInput[], sim: Sim, opts: PlayOpts) {
       title: '每行一个进程；色块 = 该进程占用 CPU 的区间',
     },
   )
-  const q = opts.withQueue
-    ? t.sq('ready', 'queue', { label: '就绪队列', title: '队首 ← 队尾' })
-    : null
+  const q =
+    opts.queue === 'fifo'
+      ? t.sq('ready', 'queue', { label: '就绪队列', title: '队首 ← 队尾' })
+      : null
+  // MLFQ 的教学重点是「三个独立队列 + 高优先级空了才调度低优先级」，
+  // 用一条 FIFO 混排会把这条规则画反，所以这里用三行表格分别展示
+  const LEVELS = 3
+  const QCOLS = 8
+  const qm =
+    opts.queue === 'levels'
+      ? t.matrix('ready', LEVELS, QCOLS, {
+          label: '就绪队列（Q0 最高 → Q2 最低；高优先级队列全空才调度下一级）',
+          rowLabels: ['Q0', 'Q1', 'Q2'],
+          colLabels: Array.from({ length: QCOLS }, (_, i) => String(i + 1)),
+          values: Array.from({ length: LEVELS }, () => Array.from({ length: QCOLS }, () => '')),
+        })
+      : null
+  const qs: string[][] = Array.from({ length: LEVELS }, () => [])
+  const syncQ = () => {
+    if (!qm) return
+    for (let r = 0; r < LEVELS; r++) {
+      for (let c = 0; c < QCOLS; c++) {
+        const v = qs[r][c]
+        qm.cell(r, c, v ?? '', v ? 'ok' : undefined)
+      }
+    }
+  }
   const m = t.matrix('stat', procs.length, 6, {
     label: '调度结果（周转 = 完成 − 到达；带权周转 = 周转 ÷ 运行）',
     rowLabels: procs.map((p) => p.id),
@@ -211,9 +261,17 @@ function playSim(t: Tracer, procs: ProcInput[], sim: Sim, opts: PlayOpts) {
   const flush = (upto: number) => {
     while (opIdx < sim.qops.length && sim.qops[opIdx].t <= upto) {
       const op = sim.qops[opIdx++]
-      if (!q) continue
-      if (op.k === 'push') q.push(op.id)
-      else q.shift()
+      if (q) {
+        if (op.k === 'push') q.push(op.id)
+        else q.shift()
+        continue
+      }
+      if (qm) {
+        const lv = Math.max(0, Math.min(LEVELS - 1, op.level ?? 0))
+        if (op.k === 'push') qs[lv].push(op.id)
+        else qs[lv].shift()
+        syncQ()
+      }
     }
   }
 
@@ -454,8 +512,8 @@ export const roundRobin: AlgoDef = {
     const { procs, quantum } = readInput(input)
     const q = quantum || 2
     const sim = simRoundRobin(procs, q)
-    t.out(`时间片 q = ${q}（输入首行「q n」可改）`)
-    playSim(t, procs, sim, { lines: { pick: 7, run: 9, done: 13 }, withQueue: true })
+    t.out(`时间片 q = ${q}（输入首行写「q ${q}」可改）`)
+    playSim(t, procs, sim, { lines: { pick: 7, run: 9, done: 13 }, queue: 'fifo' })
   },
 }
 
@@ -503,13 +561,14 @@ export const mlfq: AlgoDef = {
     },
   ],
   run(t, input) {
-    const { procs } = readInput(input)
+    const { procs, quantum } = readInput(input)
     const quanta = [1, 2, 4]
     const sim = simMlfq(procs, quanta)
-    t.out(`三级队列时间片：Q0 = ${quanta[0]}，Q1 = ${quanta[1]}，Q2 = ${quanta[2]}`)
+    t.out(`固定三级时间片：Q0 = ${quanta[0]}，Q1 = ${quanta[1]}，Q2 = ${quanta[2]}`)
+    if (quantum) t.out(`MLFQ 使用固定的 1 / 2 / 4，输入的时间片 q=${quantum} 对它不生效`)
     playSim(t, procs, sim, {
       lines: { pick: 9, run: 11, done: 15 },
-      withQueue: true,
+      queue: 'levels',
       barLabel: (seg) => `${seg.id}·Q${seg.level ?? 0}`,
     })
   },

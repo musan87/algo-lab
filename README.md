@@ -4,11 +4,11 @@
 
 **面向考研 408 与算法竞赛备赛的纯前端算法可视化沙盘**
 
-把算法执行过程变成可单步、可回退、可打断点、可并排对比的动态演示；内置 **93** 个算法，支持粘贴自己的 Java 代码零埋点自动成像。
+把算法执行过程变成可单步、可回退、可打断点、可并排对比的动态演示；内置 **99** 个算法，支持粘贴自己的 Java 代码零埋点自动成像。
 
 [![在线体验](https://img.shields.io/badge/在线体验-GitHub_Pages-0ea5e9?style=flat-square&logo=githubpages&logoColor=white)](https://musan87.github.io/algo-lab/)
 [![Deploy](https://img.shields.io/github/actions/workflow/status/musan87/algo-lab/deploy.yml?branch=main&label=部署状态&style=flat-square)](https://github.com/musan87/algo-lab/actions/workflows/deploy.yml)
-[![Algorithms](https://img.shields.io/badge/内置算法-93_个-10b981?style=flat-square)](#内置算法一览)
+[![Algorithms](https://img.shields.io/badge/内置算法-99_个-10b981?style=flat-square)](#内置算法一览)
 [![License](https://img.shields.io/badge/License-MIT-6366f1?style=flat-square)](LICENSE)
 
 **[立即在线使用](https://musan87.github.io/algo-lab/)** · [画面预览](#画面预览) · [快速开始](#快速开始) · [运行自己的 Java 代码](#运行自己的-java-代码) · [内置算法一览](#内置算法一览) · [更新日志](CHANGELOG.md)
@@ -107,10 +107,10 @@ static void solve(int[] a) {
 
 ## 内置算法一览
 
-涵盖 **12 大分类**，完整覆盖考研 408 核心数据结构、算法与操作系统进程调度，同时包含常见竞赛向图论、字符串、进阶数据结构与动态规划算法。
+涵盖 **12 个算法分类**（另有「我的代码」），完整覆盖考研 408 核心数据结构、算法与操作系统（进程调度 + 磁盘寻道），同时包含常见竞赛向图论、字符串、进阶数据结构与动态规划算法。
 
 <details>
-<summary><strong>展开查看全部 93 个内置算法列表</strong></summary>
+<summary><strong>展开查看全部 99 个内置算法列表</strong></summary>
 
 | 分类 | 数量 | 算法 |
 | --- | :---: | --- |
@@ -125,7 +125,7 @@ static void solve(int[] a) {
 | 动态规划 | 12 | 爬楼梯 · 0-1 背包 · 完全背包 · 路径 DP · 区间 DP · 状压 DP · 取石子博弈 · 交替子序列 · 数位 DP · 树形 DP · LIS · LCS |
 | 计算几何 | 2 | 凸包（Andrew 单调链） · 叉积与点线距离 |
 | 回溯 | 3 | N 皇后 · 全排列 · 子集枚举 |
-| 操作系统 | 5 | FCFS · SJF · 静态优先级 · 时间片轮转 RR · 多级反馈队列 MLFQ |
+| 操作系统 | 11 | 进程：FCFS · SJF · 静态优先级 · RR · MLFQ；磁盘：FCFS · SSTF · SCAN · C-SCAN · LOOK · C-LOOK |
 
 </details>
 
@@ -151,7 +151,7 @@ static void solve(int[] a) {
 ```text
 src/
 ├── core/        # 事件录制、时间轴回放、状态归约（零 DOM 依赖）
-├── algos/       # 93 个算法定义、408 考点元数据与专属输入解析
+├── algos/       # 99 个算法定义、408 考点元数据与专属输入解析
 ├── java/        # Java 子集词法/语法解析器与自动埋点解释器
 ├── viz/         # 数组、树、图、链表、字符串、二维平面等可视化渲染器
 └── ui/          # 播放器（AlgoPlayer / StandaloneAlgoPlayer）、并排对比、日志与快照导出

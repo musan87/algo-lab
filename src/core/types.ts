@@ -32,6 +32,7 @@ export type ViewKind =
   | 'plane'
   | 'fsm'
   | 'gantt'
+  | 'seek'
 
 /* ---------------------------------- 视图状态 --------------------------------- */
 
@@ -214,6 +215,33 @@ export interface GanttState {
   title?: string
 }
 
+/* --------------------------------- 寻道轨迹 -------------------------------- */
+
+export interface SeekVert {
+  /** 磁道号 */
+  track: number
+  /** 顶点说明（起点 / 折返 / 回跳） */
+  label?: string
+  /** 折返或回跳点：不是请求服务，但磁头确实走过去了 */
+  turn?: boolean
+  /** 回跳：箭头直接跳回另一端（虚线），与真实寻道区分 */
+  jump?: boolean
+}
+
+/** 磁盘调度：单变量（磁头位置）随服务步骤移动的折线 */
+export interface SeekState {
+  kind: 'seek'
+  /** 最大磁道号（纵轴上界） */
+  maxTrack: number
+  /** 第 0 个是起始磁头位置 */
+  verts: SeekVert[]
+  /** 顶点总数（预先声明，横轴比例固定，避免边播放边压缩） */
+  total: number
+  /** 已画到第几个顶点（-1 = 尚未出发） */
+  cur: number
+  title?: string
+}
+
 export interface StrState {
   kind: 'str'
   rows: StrRow[]
@@ -233,6 +261,7 @@ export type VizState =
   | PlaneState
   | FsmState
   | GanttState
+  | SeekState
 
 /* ---------------------------------- 元状态 ---------------------------------- */
 
@@ -321,6 +350,9 @@ export type Event =
   | { k: 'gspan'; v: string; row: string; from: number; to: number; label?: string }
   | { k: 'gcur'; v: string; t: number }
   | { k: 'gticks'; v: string; n: number }
+  /* —— 寻道轨迹（磁盘调度） —— */
+  | { k: 'svert'; v: string; track: number; label?: string; turn?: boolean; jump?: boolean }
+  | { k: 'scur'; v: string; i: number }
   /* —— 元信息 —— */
   | { k: 'line'; n: number }
   | { k: 'cnt'; name: string; d: number }
@@ -340,6 +372,7 @@ export const VIEW_LABEL: Record<ViewKind, string> = {
   plane: '坐标系',
   fsm: '状态机',
   gantt: '甘特图',
+  seek: '寻道轨迹',
 }
 
 /* --------------------------------- 工具函数 --------------------------------- */

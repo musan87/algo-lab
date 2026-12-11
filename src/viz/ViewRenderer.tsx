@@ -8,6 +8,7 @@ import { PlaneViz } from './PlaneViz'
 import { FsmViz } from './FsmViz'
 import { MatrixViz, SqViz } from './SimpleViews'
 import { GanttViz } from './GanttViz'
+import { SeekViz } from './SeekViz'
 
 export function ViewRenderer({ state }: { state: VizState }) {
   switch (state.kind) {
@@ -31,6 +32,8 @@ export function ViewRenderer({ state }: { state: VizState }) {
       return <FsmViz s={state} />
     case 'gantt':
       return <GanttViz s={state} />
+    case 'seek':
+      return <SeekViz s={state} />
     default:
       return <div className="empty">该视图即将支持</div>
   }
